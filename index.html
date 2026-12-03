@@ -1,76 +1,69 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Abriendo la ficha de seguridad…</title>
   <style>
-      body {
-        background-color: lightblue;
-        text-align: center;
-      }
-      
-      .lds-ring {
-  display: inline-block;
-  position: relative;
-  width: 80px;
-  height: 80px;
-}
-.lds-ring div {
-  box-sizing: border-box;
-  display: block;
-  position: absolute;
-  width: 64px;
-  height: 64px;
-  margin: 8px;
-  border: 8px solid #fff;
-  border-radius: 50%;
-  animation: lds-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-  border-color: #fff transparent transparent transparent;
-}
-.lds-ring div:nth-child(1) {
-  animation-delay: -0.45s;
-}
-.lds-ring div:nth-child(2) {
-  animation-delay: -0.3s;
-}
-.lds-ring div:nth-child(3) {
-  animation-delay: -0.15s;
-}
-@keyframes lds-ring {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
+    body { margin: 0; background: #f4f6f9; color: #53565a; text-align: center;
+           font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    .caja { padding-top: 30vh; }
+    .lds-ring { display: inline-block; position: relative; width: 80px; height: 80px; }
+    .lds-ring div { box-sizing: border-box; display: block; position: absolute; width: 64px; height: 64px;
+      margin: 8px; border: 8px solid #003a70; border-radius: 50%;
+      animation: lds-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+      border-color: #003a70 transparent transparent transparent; }
+    .lds-ring div:nth-child(1) { animation-delay: -0.45s; }
+    .lds-ring div:nth-child(2) { animation-delay: -0.3s; }
+    .lds-ring div:nth-child(3) { animation-delay: -0.15s; }
+    @keyframes lds-ring { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    p { font-size: 1rem; margin-top: 16px; }
   </style>
 </head>
 <body>
+  <div class="caja">
+    <div class="lds-ring"><div></div><div></div><div></div><div></div></div>
+    <p id="msg">Abriendo la ficha de seguridad…</p>
+  </div>
+
   <script>
+    // ATENCIÓN: la URL de esta página (kikanoe.github.io/DynQRs/?k=...) está IMPRESA en los QR.
+    // No renombrar la cuenta ni el repositorio, ni apagar GitHub Pages.
     const AS_URL_BASE = "https://script.google.com/macros/s/AKfycbyhM_kwF3utfthtuYWZGvP58X_H6xCgCEKcuXh9OxjaUV5VgJ38YnZ6apGbRwjqMmIRYQ/exec";
-    
+    const NO_DISPONIBLE = "no-disponible.html";
+    const ESPERA_MS = 15000;   // por intento; hay dos intentos
+
+    // Misma forma de leer la clave que la versión original (todo lo que sigue a "k=").
     var url = document.location.href;
-    var k = url.substr(url.lastIndexOf("k=")+2);
-    
-    if(k){
-      fetch(AS_URL_BASE+'?k='+k)
-      .then(r => r.text())
-      .then((r) => {
-        console.log(r);
-        //document.write(r);
-        if(r){
-          document.location.replace(r);
-        }
-      })
-      .catch(err => console.log(err))
+    var pos = url.lastIndexOf("k=");
+    var k = pos >= 0 ? url.substr(pos + 2) : "";
+
+    function ir(destino) { document.location.replace(destino); }
+
+    function consultar() {
+      var ctrl = new AbortController();
+      var t = setTimeout(function () { ctrl.abort(); }, ESPERA_MS);
+      return fetch(AS_URL_BASE + '?k=' + k, { signal: ctrl.signal })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .finally(function () { clearTimeout(t); });
     }
 
+    if (!k) {
+      ir(NO_DISPONIBLE);
+    } else {
+      setTimeout(function () {
+        document.getElementById('msg').textContent = 'Está tardando un poco más de lo normal…';
+      }, 6000);
+      consultar()
+        .catch(function () { return consultar(); })   // segundo intento
+        .then(function (r) {
+          r = (r || '').trim();
+          if (/^https:\/\//.test(r)) ir(r);
+          else ir(NO_DISPONIBLE + '?k=' + k);
+        })
+        .catch(function () { ir(NO_DISPONIBLE + '?e=1&k=' + k); });
+    }
   </script>
-  
-  <div class="lds-ring"><div></div><div></div><div></div><div></div></div>
-  
-  
 </body>
 </html>
